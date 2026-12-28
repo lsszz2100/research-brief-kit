@@ -1,0 +1,29 @@
+{
+  "results": {
+    "web": [
+      {
+        "url": "https://example.com/korea-voice-ai-market-2026",
+        "title": "한국 AI 음성 서비스 시장 2026: 콜봇·오디오북·ARS 동향",
+        "description": "한국 AI 음성 시장에서 AI 콜봇, 오디오북 내레이션, ARS 자동 응대가 가장 빠르게 도입되는 세 영역으로 정리된 예시 문서입니다.",
+        "snippets": [
+          "한국어 음성 AI 도입은 병원 예약·금융 상담·공공 안내 전화에서 먼저 늘고 있다.",
+          "오디오북과 강의 내레이션은 저작권과 목소리 복제 동의 절차가 핵심 쟁점으로 꼽힌다."
+        ],
+        "page_age": "2026-11-18T00:00:00"
+      },
+      {
+        "url": "https://example.org/voice-clone-consent-guide",
+        "title": "목소리 복제 동의·표시 의무 가이드 (한국)",
+        "description": "AI로 만든 음성임을 알리고 동의를 받는 절차를 정리한 예시 안내 문서입니다.",
+        "snippets": [
+          "AI 합성 음성 고지와 화자 동의 기록이 서비스 운영의 기본 요건으로 제시된다."
+        ],
+        "page_age": "2026-10-02T00:00:00"
+      }
+    ]
+  },
+  "metadata": {
+    "query": "한국 AI 음성 서비스 시장 동향",
+    "note": "Synthetic fixture for --dry-run and CI. Not a live API response."
+  }
+}

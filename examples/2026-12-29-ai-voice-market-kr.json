@@ -1,0 +1,91 @@
+{
+  "version": "0.1.0",
+  "generated_at": "2026-12-29T03:19:16.224213+09:00",
+  "topic": "한국 AI 음성 솔루션 시장 동향과 오디오북·ARS 활용 사례",
+  "slug": "2026-12-29-ai-voice-market-kr",
+  "country": "KR",
+  "language": "KO",
+  "providers_used": [
+    "nimble",
+    "you.com"
+  ],
+  "source_count": 10,
+  "youcom_count": 5,
+  "nimble_count": 5,
+  "extracted": [
+    2,
+    3
+  ],
+  "audio": {
+    "seconds": 22.77877551020408,
+    "bytes": 546689,
+    "path": "2026-12-29-ai-voice-market-kr.mp3",
+    "voice_id": "ko-KR-hwan"
+  },
+  "narration": "휴먼에이피아이랩 리서치 브리핑입니다. 오늘 주제는 한국 AI 음성 솔루션 시장 동향과 오디오북·ARS 활용 사례입니다. 주요 출처는 2025년 3-1호 [이슈 브리프] 오디오북 산업, AI ..., [심층분석] 오디오북 '듣는 콘텐츠'의 시대가 ... 등입니다. 자세한 내용은 브리핑 문서의 출처 목록을 확인해 주세요.",
+  "warnings": [
+    "Nimble extract [1]: POST https://api.nimbleway.com/v2/extract failed with HTTP 403: {\"status\":\"failed\",\"msg\":\"https://m.blog.naver.com/kcc_press/223792114019 - url not allowed\"}"
+  ],
+  "sources": [
+    {
+      "number": 1,
+      "title": "2025년 3-1호 [이슈 브리프] 오디오북 산업, AI ...",
+      "url": "https://m.blog.naver.com/kcc_press/223792114019",
+      "page_age": ""
+    },
+    {
+      "number": 2,
+      "title": "[심층분석] 오디오북 '듣는 콘텐츠'의 시대가 ...",
+      "url": "https://www.mstoday.co.kr/news/articleView.html?idxno=101591",
+      "page_age": "2026-05-20T07:30:59"
+    },
+    {
+      "number": 3,
+      "title": "[심층분석] AI 음성 오디오북 시장의 최종 승부처...",
+      "url": "https://www.mstoday.co.kr/news/articleView.html?idxno=101730",
+      "page_age": "2026-06-04T02:05:53"
+    },
+    {
+      "number": 4,
+      "title": "일레븐랩스 , “국내 AI 음성 시장 장악은 시간문...",
+      "url": "https://www.mstoday.co.kr/news/articleView.html?idxno=99744",
+      "page_age": "2025-12-01T12:00:22"
+    },
+    {
+      "number": 5,
+      "title": "[칼럼] 글로벌 AI 음성 시장의 승부처, '콘텐츠 소비 ...",
+      "url": "https://www.mstoday.co.kr/news/articleView.html?idxno=100630",
+      "page_age": "2026-02-23T00:01:18"
+    },
+    {
+      "number": 6,
+      "title": "AI 오디오북 제작 가이드: TTS로 출판 비용 90% 절감하는 방법 | Humelo 인사이트",
+      "url": "https://humelo.com/insights/use-case-audiobook-publishing-tts",
+      "page_age": ""
+    },
+    {
+      "number": 7,
+      "title": "[조사 보고서] 한국의 오디오북 시장 동향, 2030",
+      "url": "https://www.globalresearch.co.kr/south-korea-audiobooks-market-bna-mrc06jy3002",
+      "page_age": ""
+    },
+    {
+      "number": 8,
+      "title": "출판n - 애플의 Ai 디지털 내레이션 출시와 오디오북 시장의 변화",
+      "url": "https://nzine.kpipa.or.kr/sub/report.php?ptype=view&idx=627&page=1&code=report",
+      "page_age": ""
+    },
+    {
+      "number": 9,
+      "title": "글로벌오디오북시장성장과 Ai 음성기술확산에따른권리보호이슈부상",
+      "url": "https://www.copyright.or.kr/gov/nuri/download.do?brdctsno=55852&brdctsfileno=28050",
+      "page_age": ""
+    },
+    {
+      "number": 10,
+      "title": "독서의 재발견, Ai 오디오북이 여는 스토리텔링 | 한국경제",
+      "url": "https://www.hankyung.com/article/202509170197O",
+      "page_age": ""
+    }
+  ]
+}
