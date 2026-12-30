@@ -34,7 +34,15 @@ python3 -m research_brief --topic "한국 AI 음성 솔루션 시장 동향과 �
 
 ## 主なオプション
 
-`--outdir` `--slug` `--provider both|youcom|nimble` `--count` `--limit` `--extract` `--country` `--language` `--locale` `--freshness` `--audio` `--voice` `--dry-run` `--quiet`
+`--outdir` `--slug` `--provider both|youcom|nimble` `--count` `--limit` `--max-per-domain` `--exclude-domain` `--diff` `--extract` `--country` `--language` `--locale` `--freshness` `--audio` `--voice` `--dry-run` `--quiet`
+
+## 出典のフィルタと前回との比較
+
+- `--max-per-domain N` — ホストごとに最大 N 件（`www.` は除いて数える。既定は 0 で上限なし）。
+- `--exclude-domain LIST` — カンマ区切りの除外ドメイン。`example.com` は `blog.example.com` も除外し、貼り付けた URL や先頭の `www.` は正規化します。
+- フィルタは `--extract` より先に動くので、残るページだけを抽出し、出典番号は `[1]` から振り直します。
+- `--diff PREV.json` — 前回のマニフェスト（最大 5 MB）と比べて、新しく増えた出典・消えた出典をブリーフの `## 이전 브리핑 대비 변경` 節とマニフェストの `diff` オブジェクトに記録します。
+- `--diff` ファイルがない・壊れている、または `--max-per-domain` が負のときは、ファイルを書く前に終了コード 2 で終わります。
 
 ## 環境変数
 

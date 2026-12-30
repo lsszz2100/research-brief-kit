@@ -107,6 +107,99 @@ def merge_sources(*result_lists: list[dict]) -> list[dict]:
     return ordered
 
 
+def source_host(url: str) -> str:
+    """Lower-case host of a URL, without ``www.``, user info or port ('' if none)."""
+    normalized = normalize_url(url)
+    if not normalized or "://" not in normalized:
+        return ""
+    host = normalized.split("://", 1)[1].split("/", 1)[0]
+    host = host.rsplit("@", 1)[-1]
+    if host.startswith("["):
+        host = host.split("]", 1)[0] + "]"
+    else:
+        host = host.split(":", 1)[0]
+    host = host.lower().rstrip(".")
+    return host[4:] if host.startswith("www.") else host
+
+
+def normalize_domain(value: str) -> str:
+    """Accept a domain written with or without scheme, path, ``www.`` or a leading dot."""
+    value = (value or "").strip().lower()
+    if "://" in value:
+        value = value.split("://", 1)[1]
+    value = value.split("/", 1)[0].split("@", 1)[-1].split(":", 1)[0]
+    value = value.strip(".")
+    return value[4:] if value.startswith("www.") else value
+
+
+def domain_matches(host: str, domain: str) -> bool:
+    """True when ``host`` is the domain itself or one of its subdomains."""
+    return bool(host and domain) and (host == domain or host.endswith("." + domain))
+
+
+def select_sources(
+    sources: list[dict],
+    limit: int,
+    max_per_domain: int = 0,
+    exclude_domains: list[str] | None = None,
+) -> list[dict]:
+    """Pick the sources to keep, in order, and renumber them from 1.
+
+    ``exclude_domains`` drops a domain and its subdomains. ``max_per_domain``
+    (when above 0) keeps at most that many sources from one host, so one site
+    cannot fill the whole brief. ``limit`` caps the total kept.
+    """
+    domains = [d for d in (normalize_domain(x) for x in (exclude_domains or [])) if d]
+    counts: dict[str, int] = {}
+    kept: list[dict] = []
+    for item in sources:
+        if limit > 0 and len(kept) >= limit:
+            break
+        host = source_host(item.get("url", ""))
+        if any(domain_matches(host, d) for d in domains):
+            continue
+        if max_per_domain > 0 and counts.get(host, 0) >= max_per_domain:
+            continue
+        counts[host] = counts.get(host, 0) + 1
+        entry = dict(item)
+        entry["number"] = len(kept) + 1
+        kept.append(entry)
+    return kept
+
+
+def validate_manifest(data: object) -> dict:
+    """Check that a previous manifest has a usable ``sources`` array."""
+    if not isinstance(data, dict) or not isinstance(data.get("sources"), list):
+        raise ValueError("manifest must be an object with a sources array")
+    for index, item in enumerate(data["sources"], 1):
+        if (
+            not isinstance(item, dict)
+            or not isinstance(item.get("url"), str)
+            or not normalize_url(item["url"])
+            or not isinstance(item.get("title", ""), str)
+        ):
+            raise ValueError(f"manifest source #{index} has no usable url")
+    return data
+
+
+def compare_manifests(previous: dict, sources: list[dict]) -> dict:
+    """Which sources are new or gone compared with an earlier brief manifest."""
+    validate_manifest(previous)
+    old: dict[str, dict] = {}
+    for item in previous["sources"]:
+        old.setdefault(normalize_url(item["url"]), {"title": item.get("title", ""), "url": item["url"]})
+    new: dict[str, dict] = {}
+    for item in sources:
+        new.setdefault(normalize_url(item["url"]), {"title": item.get("title", ""), "url": item["url"]})
+    return {
+        "baseline_topic": previous.get("topic", ""),
+        "baseline_generated_at": previous.get("generated_at", ""),
+        "added": [entry for key, entry in new.items() if key not in old],
+        "removed": [entry for key, entry in old.items() if key not in new],
+        "kept": sum(1 for key in new if key in old),
+    }
+
+
 def tidy_markdown(markdown: str, limit: int = 2200) -> str:
     """Trim an extracted page to a readable, link-spam-free excerpt."""
     lines: list[str] = []
@@ -148,6 +241,7 @@ def build_brief(
     audio: dict | None = None,
     meta: dict | None = None,
     when: dt.datetime | None = None,
+    changes: dict | None = None,
 ) -> str:
     """Render the full Markdown brief."""
     when = when or now_kst()
@@ -229,6 +323,31 @@ def build_brief(
         providers = ", ".join(p for p in item.get("providers", [item.get("provider", "")]) if p)
         push(f"{item['number']}. {_quote(item.get('title') or item['url'])} — <{item['url']}>{age} ({providers})")
     push("")
+
+    # --- 이전 브리핑 대비 변경 ---------------------------------------------
+    if changes:
+        push("## 이전 브리핑 대비 변경")
+        push("")
+        baseline = changes.get("baseline_file") or "이전 브리핑"
+        baseline_when = changes.get("baseline_generated_at", "")
+        push(f"- 기준: `{baseline}`" + (f" ({_quote(str(baseline_when))})" if baseline_when else ""))
+        push(
+            f"- 새 출처 {len(changes.get('added', []))}건 · 빠진 출처 "
+            f"{len(changes.get('removed', []))}건 · 유지 {changes.get('kept', 0)}건"
+        )
+        if changes.get("added"):
+            push("")
+            push("### 새 출처")
+            push("")
+            for entry in changes["added"]:
+                push(f"- {_quote(entry.get('title') or entry['url'])} — <{entry['url']}>")
+        if changes.get("removed"):
+            push("")
+            push("### 빠진 출처")
+            push("")
+            for entry in changes["removed"]:
+                push(f"- {_quote(entry.get('title') or entry['url'])} — <{entry['url']}>")
+        push("")
 
     # --- 오디오 ------------------------------------------------------------
     if audio:

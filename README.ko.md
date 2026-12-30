@@ -54,6 +54,9 @@ python3 -m research_brief --topic TEXT [옵션]
   --provider both|youcom|nimble   사용할 검색 서비스 (기본: both)
   --count N           검색 서비스당 결과 수 (기본: 5, 최대 50)
   --limit N           브리핑에 남길 최대 출처 수 (기본: 10)
+  --max-per-domain N  호스트당 최대 출처 수 (기본: 0, 제한 없음)
+  --exclude-domain LIST   쉼표로 구분한 제외 도메인(하위 도메인 포함)
+  --diff PREV.json    이전 매니페스트와 비교해 새·빠진 출처 표시
   --extract N         상위 N개 출처를 Nimble Extract로 본문 발췌
   --country KR        검색 국가 코드 (기본: KR)
   --language KO       You.com 결과 언어 (기본: KO)
@@ -79,6 +82,25 @@ python3 -m research_brief --topic TEXT [옵션]
 | `MURF_API_KEY` | `murf_synthesize` | `api-key: <key>` → `https://api.murf.ai/v1/speech/generate` |
 
 선택: `NIMBLE_API_BASE`로 Nimble API 기본 주소를 바꿀 수 있습니다. 키가 없으면 변수 이름만 담은 `ProviderError`가 발생합니다.
+
+## 출처 필터링과 이전 실행과의 비교
+
+한 사이트가 결과를 독차지하는 경우가 많습니다. 두 옵션이 렌더링 전에 출처 목록을 다듬고, 세 번째 옵션이 오늘 브리핑을 이전 실행과 비교합니다.
+
+```bash
+# 호스트당 1건만, 이 도메인들(하위 도메인 포함)은 제외
+python3 -m research_brief --topic "한국 AI 음성 시장" --max-per-domain 1 \
+  --exclude-domain blog.naver.com,tistory.com --outdir out --slug today
+
+# 이전 매니페스트 대비 새 출처·빠진 출처
+python3 -m research_brief --topic "한국 AI 음성 시장" --diff out/yesterday.json --outdir out --slug today
+```
+
+- `--max-per-domain N`은 호스트마다 셉니다(`www.`는 제거 후). 기본값 `0`은 제한 없음입니다.
+- `--exclude-domain`은 쉼표로 구분한 목록을 받습니다. `example.com`은 `blog.example.com`도 제외하고, 붙여 넣은 URL이나 앞의 `www.`는 정규화합니다.
+- 필터는 `--extract`보다 먼저 돌아서 Nimble은 실제로 남는 페이지만 발췌하고, 남은 출처 번호는 `[1]`부터 다시 매깁니다.
+- `--diff PREV.json`은 이전 실행이 쓴 매니페스트(최대 5 MB)를 읽습니다. 브리핑에는 새·빠진 출처를 적은 `## 이전 브리핑 대비 변경` 절이 추가되고, 매니페스트에는 `diff` 객체(`baseline_file`, `added`, `removed`, `kept`, `baseline_topic`, `baseline_generated_at`)가 붙습니다.
+- `--diff` 파일이 없거나 형식이 틀렸거나 `--max-per-domain`이 음수이면 파일을 쓰기 전에 종료 코드 2로 끝납니다.
 
 ## 동작 방식
 
@@ -118,7 +140,7 @@ research_brief/
   providers.py       You.com / Nimble / Murf HTTP 클라이언트 (표준 urllib)
   brief.py           URL 정규화·병합·발췌 정리·Markdown 렌더러
 fixtures/dry_run/    --dry-run과 테스트용 합성 응답
-tests/               단위 테스트 17개 (unittest), 네트워크 없음
+tests/               단위 테스트 38개 (unittest), 네트워크 없음
 examples/            실제 실행 결과: 브리핑·매니페스트·MP3
 .github/workflows/   CI: Python 3.11 / 3.12 단위 테스트 (contents: read)
 ```
@@ -129,7 +151,7 @@ examples/            실제 실행 결과: 브리핑·매니페스트·MP3
 python3 -m unittest discover -s tests -v
 ```
 
-URL 정규화, 중복 제거, 리다이렉트 필터, 발췌 정리, Markdown 렌더링, 서비스 요청 형식(헤더·본문), 키 누락 오류, `--dry-run` 전체 흐름을 검증합니다.
+URL 정규화, 중복 제거, 리다이렉트 필터, 발췌 정리, Markdown 렌더링, 도메인 필터와 호스트당 상한, 매니페스트 차이 비교, 서비스 요청 형식(헤더·본문), 키 누락 오류, `--dry-run` 전체 흐름을 검증합니다.
 
 ## 확장
 

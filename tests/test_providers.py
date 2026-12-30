@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import os
 import pathlib
@@ -127,6 +129,91 @@ class CliDryRunTests(unittest.TestCase):
             self.assertEqual(manifest["source_count"], 4)  # 2 you.com + 3 nimble - 1 duplicate
             self.assertEqual(manifest["extracted"], [1, 2])
             self.assertTrue((pathlib.Path(tmp) / "dry-run.narration.txt").exists())
+
+
+class CliFilterDiffTests(unittest.TestCase):
+    TOPIC = "한국 AI 음성 서비스 시장 동향"
+
+    def run_cli(self, tmp, *extra, slug="out"):
+        return cli.main(
+            ["--topic", self.TOPIC, "--dry-run", "--outdir", str(tmp), "--slug", slug, *extra]
+        )
+
+    def manifest(self, tmp, slug="out"):
+        return json.loads((pathlib.Path(tmp) / f"{slug}.json").read_text(encoding="utf-8"))
+
+    def brief(self, tmp, slug="out"):
+        return (pathlib.Path(tmp) / f"{slug}.md").read_text(encoding="utf-8")
+
+    def test_max_per_domain_keeps_one_source_per_host(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(self.run_cli(tmp, "--extract", "2", "--max-per-domain", "1", "--quiet"), 0)
+            data = self.manifest(tmp)
+            self.assertEqual(data["source_count"], 3)
+            self.assertEqual([s["number"] for s in data["sources"]], [1, 2, 3])
+            self.assertEqual(data["extracted"], [1, 2])
+            self.assertNotIn("example.net/audiobook-narration-checklist", self.brief(tmp))
+
+    def test_exclude_domain_accepts_urls_and_subdomains(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            code = self.run_cli(tmp, "--exclude-domain", "https://www.example.net/, example.com", "--quiet")
+            self.assertEqual(code, 0)
+            data = self.manifest(tmp)
+            self.assertEqual(data["source_count"], 1)
+            self.assertEqual(data["sources"][0]["url"], "https://example.org/voice-clone-consent-guide")
+            self.assertEqual(data["sources"][0]["number"], 1)
+
+    def test_limit_caps_sources(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(self.run_cli(tmp, "--limit", "2", "--quiet"), 0)
+            self.assertEqual(self.manifest(tmp)["source_count"], 2)
+
+    def test_diff_added_sources(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(self.run_cli(tmp, "--limit", "2", "--extract", "2", "--quiet", slug="base"), 0)
+            code = self.run_cli(tmp, "--diff", str(pathlib.Path(tmp) / "base.json"), "--quiet", slug="full")
+            self.assertEqual(code, 0)
+            diff = self.manifest(tmp, "full")["diff"]
+            self.assertEqual(diff["baseline_file"], "base.json")
+            self.assertEqual(diff["kept"], 2)
+            self.assertEqual(diff["removed"], [])
+            self.assertEqual(len(diff["added"]), 2)
+            text = self.brief(tmp, "full")
+            self.assertIn("## 이전 브리핑 대비 변경", text)
+            self.assertIn("### 새 출처", text)
+            self.assertNotIn("### 빠진 출처", text)
+            self.assertIn("새 출처 2건 · 빠진 출처 0건 · 유지 2건", text)
+
+    def test_diff_removed_sources_and_stdout_line(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(self.run_cli(tmp, "--quiet", slug="full"), 0)
+            buffer = io.StringIO()
+            with contextlib.redirect_stdout(buffer):
+                code = self.run_cli(tmp, "--limit", "2", "--diff", str(pathlib.Path(tmp) / "full.json"), slug="small")
+            self.assertEqual(code, 0)
+            self.assertIn("diff         : +0 -2 vs full.json", buffer.getvalue())
+            diff = self.manifest(tmp, "small")["diff"]
+            self.assertEqual(len(diff["removed"]), 2)
+            self.assertEqual(diff["added"], [])
+            self.assertIn("### 빠진 출처", self.brief(tmp, "small"))
+            self.assertIn("새 출처 0건 · 빠진 출처 2건 · 유지 2건", self.brief(tmp, "small"))
+
+    def test_diff_errors_exit_2_before_writing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            bad_json = pathlib.Path(tmp) / "bad.json"
+            bad_json.write_text("{not json", encoding="utf-8")
+            bad_shape = pathlib.Path(tmp) / "shape.json"
+            bad_shape.write_text(json.dumps({"sources": [{"url": ""}]}), encoding="utf-8")
+            for path in (pathlib.Path(tmp) / "missing.json", bad_json, bad_shape):
+                code = self.run_cli(tmp, "--diff", str(path), slug="nope")
+                self.assertEqual(code, 2)
+            self.assertFalse((pathlib.Path(tmp) / "nope.md").exists())
+            self.assertFalse((pathlib.Path(tmp) / "nope.json").exists())
+
+    def test_negative_max_per_domain_exits_2(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(self.run_cli(tmp, "--max-per-domain", "-1", "--quiet"), 2)
+            self.assertFalse((pathlib.Path(tmp) / "out.md").exists())
 
 
 if __name__ == "__main__":

@@ -56,6 +56,9 @@ python3 -m research_brief --topic TEXT [options]
   --provider both|youcom|nimble   Which search provider to call (default: both)
   --count N           Results per search provider (default: 5, max 50)
   --limit N           Max sources kept in the brief (default: 10)
+  --max-per-domain N  Keep at most N sources per host (default: 0, no cap)
+  --exclude-domain LIST   Comma-separated domains to drop, with their subdomains
+  --diff PREV.json    Compare with a previous manifest: list new and gone sources
   --extract N         Extract full text of the top N sources with Nimble
   --country KR        Country code for search (default: KR)
   --language KO       You.com result language (default: KO)
@@ -82,6 +85,31 @@ Keys are read from the environment **at call time** and never written into files
 
 Optional: `NIMBLE_API_BASE` overrides the Nimble API base URL (for proxies or regional endpoints).
 A missing key raises `ProviderError` with a message naming the variable only — never a value.
+
+## Filtering sources and comparing runs
+
+One busy site can fill a whole result page. Two flags shape the source list before anything is
+rendered, and a third compares today's brief with an earlier run.
+
+```bash
+# at most one source per host, and never from these domains (subdomains included)
+python3 -m research_brief --topic "한국 AI 음성 시장" --max-per-domain 1 \
+  --exclude-domain blog.naver.com,tistory.com --outdir out --slug today
+
+# what is new or gone compared with the previous run's manifest
+python3 -m research_brief --topic "한국 AI 음성 시장" --diff out/yesterday.json --outdir out --slug today
+```
+
+- `--max-per-domain N` counts each host (after dropping `www.`); `0` (the default) means no cap.
+- `--exclude-domain` takes a comma-separated list; `example.com` also drops `blog.example.com`,
+  and a pasted URL or leading `www.` is normalized.
+- Filters run before `--extract`, so Nimble extracts only the pages you keep, and the kept
+  sources are renumbered from `[1]`.
+- `--diff PREV.json` reads a manifest written by an earlier run (up to 5 MB). The brief gains a
+  `## 이전 브리핑 대비 변경` section listing new and gone sources, and the manifest gains a `diff`
+  object (`baseline_file`, `added`, `removed`, `kept`, `baseline_topic`, `baseline_generated_at`).
+- A missing or malformed `--diff` file, or a negative `--max-per-domain`, exits 2 before any file
+  is written.
 
 ## How it works
 
@@ -122,7 +150,7 @@ research_brief/
   providers.py       You.com, Nimble, Murf HTTP clients (stdlib urllib)
   brief.py           URL normalization, merge, excerpt cleanup, Markdown renderer
 fixtures/dry_run/    synthetic API responses for --dry-run and tests
-tests/               17 unit tests (unittest), no network
+tests/               38 unit tests (unittest), no network
 examples/            a real run: brief, manifest and MP3 narration
 .github/workflows/   CI: unit tests on Python 3.11 / 3.12 (contents: read)
 ```
@@ -133,7 +161,7 @@ examples/            a real run: brief, manifest and MP3 narration
 python3 -m unittest discover -s tests -v
 ```
 
-The suite covers URL normalization, de-duplication, redirector filtering, excerpt cleanup, Markdown rendering, provider request shapes (headers and payloads), missing-key errors and an end-to-end `--dry-run`.
+The suite covers URL normalization, de-duplication, redirector filtering, excerpt cleanup, Markdown rendering, domain filters and per-host caps, manifest diffs, provider request shapes (headers and payloads), missing-key errors and an end-to-end `--dry-run`.
 
 ## Extending
 
@@ -143,7 +171,7 @@ Planned adapters (interfaces reserved, not bundled):
 
 - **Document parsing** — feed a PDF/contract into an extract step so the brief can cite internal documents alongside web sources.
 - **Persistence** — store manifests in Postgres (e.g. Neon) for a searchable brief archive.
-- **Scheduler** — run the same command daily per topic and diff the source list (new/removed sources).
+- **Scheduler** — run the same command daily per topic and pass the previous manifest to `--diff` to see the new and removed sources.
 
 ## Compliance and responsible use
 

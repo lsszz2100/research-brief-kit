@@ -34,7 +34,15 @@ python3 -m research_brief --topic "한국 AI 음성 솔루션 시장 동향과 �
 
 ## 主要参数
 
-`--outdir` `--slug` `--provider both|youcom|nimble` `--count` `--limit` `--extract` `--country` `--language` `--locale` `--freshness` `--audio` `--voice` `--dry-run` `--quiet`
+`--outdir` `--slug` `--provider both|youcom|nimble` `--count` `--limit` `--max-per-domain` `--exclude-domain` `--diff` `--extract` `--country` `--language` `--locale` `--freshness` `--audio` `--voice` `--dry-run` `--quiet`
+
+## 来源筛选与与上次比较
+
+- `--max-per-domain N` — 每个主机最多保留 N 条（去掉 `www.` 后计数，默认 0 表示不限）。
+- `--exclude-domain LIST` — 逗号分隔的排除域名。`example.com` 也会排除 `blog.example.com`，粘贴的 URL 或开头的 `www.` 会被规范化。
+- 筛选在 `--extract` 之前执行，所以 Nimble 只抽取最终保留的页面，保留下来的来源编号从 `[1]` 重新编起。
+- `--diff PREV.json` — 与上一次生成的清单（最大 5 MB）比较，在简报中加入 `## 이전 브리핑 대비 변경` 一节列出新增与消失的来源，并在清单中写入 `diff` 对象。
+- `--diff` 文件缺失、格式错误，或 `--max-per-domain` 为负数时，在写出任何文件之前以代码 2 退出。
 
 ## 环境变量
 

@@ -8,7 +8,16 @@ import pathlib
 import sys
 
 from . import __version__
-from .brief import build_brief, merge_sources, narration_script, now_kst, slug_for
+from .brief import (
+    build_brief,
+    compare_manifests,
+    merge_sources,
+    narration_script,
+    now_kst,
+    select_sources,
+    slug_for,
+    validate_manifest,
+)
 from .providers import (
     ProviderError,
     murf_synthesize,
@@ -37,6 +46,25 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--provider", choices=["both", "youcom", "nimble"], default="both")
     parser.add_argument("--count", type=int, default=5, help="Results per search provider (default: 5).")
     parser.add_argument("--limit", type=int, default=10, help="Max sources kept in the brief (default: 10).")
+    parser.add_argument(
+        "--max-per-domain",
+        type=int,
+        default=0,
+        metavar="N",
+        help="Keep at most N sources per host so one site cannot fill the brief (default: 0, no cap).",
+    )
+    parser.add_argument(
+        "--exclude-domain",
+        default="",
+        metavar="LIST",
+        help="Comma-separated domains to drop, with their subdomains (e.g. blog.naver.com,tistory.com).",
+    )
+    parser.add_argument(
+        "--diff",
+        default="",
+        metavar="PREV.json",
+        help="Compare with a previous manifest and add the added/removed sources to the brief.",
+    )
     parser.add_argument("--extract", type=int, default=0, help="Extract full text for the top N sources with Nimble.")
     parser.add_argument("--country", default="KR", help="Search country code (default: KR).")
     parser.add_argument("--language", default="KO", help="You.com result language (default: KO).")
@@ -49,6 +77,28 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--quiet", action="store_true", help="Only print the output paths.")
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     return parser
+
+
+def _split_domains(raw: str) -> list[str]:
+    return [part.strip() for part in (raw or "").split(",") if part.strip()]
+
+
+def _load_previous_manifest(path_text: str) -> dict:
+    path = pathlib.Path(path_text)
+    try:
+        raw = path.read_bytes()
+    except OSError as exc:
+        raise ProviderError(f"cannot read --diff manifest {path}: {exc.strerror or exc}") from exc
+    if len(raw) > 5 * 1024 * 1024:
+        raise ProviderError(f"--diff manifest is larger than 5 MB: {path}")
+    try:
+        data = json.loads(raw.decode("utf-8"))
+        validate_manifest(data)
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ProviderError(f"--diff manifest is not valid UTF-8 JSON: {path}") from exc
+    except ValueError as exc:
+        raise ProviderError(f"--diff {exc}: {path}") from exc
+    return data
 
 
 def _load_fixture(fixtures: pathlib.Path, name: str) -> dict:
@@ -74,10 +124,22 @@ def _dry_run_inputs(fixtures: pathlib.Path, extract_count: int) -> tuple[list[di
 
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
+    if args.max_per_domain < 0:
+        print("error: --max-per-domain must be 0 or more (0 = no cap).", file=sys.stderr)
+        return 2
+    previous: dict | None = None
+    if args.diff:
+        try:
+            previous = _load_previous_manifest(args.diff)
+        except ProviderError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+
     when = now_kst()
     slug = args.slug or slug_for(args.topic, when)
     outdir = pathlib.Path(args.outdir)
     outdir.mkdir(parents=True, exist_ok=True)
+    excluded = _split_domains(args.exclude_domain)
 
     warnings: list[str] = []
     youcom: list[dict] = []
@@ -109,7 +171,13 @@ def main(argv: list[str] | None = None) -> int:
                 except ProviderError as exc:
                     warnings.append(f"Nimble search: {exc}")
             extracts = {}
-            for item in merge_sources(youcom, nimble)[: args.extract]:
+            chosen = select_sources(
+                merge_sources(youcom, nimble),
+                max(1, args.limit),
+                max_per_domain=args.max_per_domain,
+                exclude_domains=excluded,
+            )
+            for item in chosen[: args.extract]:
                 try:
                     markdown = nimble_extract(item["url"], country=args.country, locale=args.locale)
                 except ProviderError as exc:
@@ -121,7 +189,17 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
-    sources = merge_sources(youcom, nimble)[: max(1, args.limit)]
+    sources = select_sources(
+        merge_sources(youcom, nimble),
+        max(1, args.limit),
+        max_per_domain=args.max_per_domain,
+        exclude_domains=excluded,
+    )
+
+    diff: dict | None = None
+    if previous is not None:
+        diff = compare_manifests(previous, sources)
+        diff["baseline_file"] = pathlib.Path(args.diff).name
 
     audio: dict | None = None
     script = ""
@@ -147,7 +225,7 @@ def main(argv: list[str] | None = None) -> int:
         "youcom_count": len(youcom),
         "nimble_count": len(nimble),
     }
-    brief = build_brief(args.topic, sources, extracts=extracts, audio=audio, meta=meta, when=when)
+    brief = build_brief(args.topic, sources, extracts=extracts, audio=audio, meta=meta, when=when, changes=diff)
     brief_path = outdir / f"{slug}.md"
     brief_path.write_text(brief, encoding="utf-8")
 
@@ -176,6 +254,8 @@ def main(argv: list[str] | None = None) -> int:
             for s in sources
         ],
     }
+    if diff is not None:
+        manifest["diff"] = diff
     manifest_path = outdir / f"{slug}.json"
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
@@ -184,6 +264,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"sources      : {len(sources)} (you.com {len(youcom)}, nimble {len(nimble)})")
         print(f"extracted    : {len(extracts)}")
         print(f"audio        : {audio['path'] if audio else '-'}")
+        if diff is not None:
+            print(f"diff         : +{len(diff['added'])} -{len(diff['removed'])} vs {diff['baseline_file']}")
         print(f"brief        : {brief_path}")
         print(f"manifest     : {manifest_path}")
         for warning in warnings:
