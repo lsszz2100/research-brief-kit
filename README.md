@@ -41,6 +41,7 @@ Outputs (in `--outdir`):
 | File | Content |
 |---|---|
 | `<slug>.md` | The brief: 핵심 요약 → 주요 스니펫 → 원문 발췌 → 출처 목록 → 오디오 정보 → 방법론 |
+| `<slug>.html` | Standalone HTML report (`--html`) |
 | `<slug>.json` | Manifest: topic, sources, providers, extracted numbers, audio metadata, warnings |
 | `<slug>.mp3` | Korean narration (only with `--audio`) |
 | `<slug>.narration.txt` | Narration script written by `--dry-run` (no audio in dry-run) |
@@ -67,6 +68,7 @@ python3 -m research_brief --topic TEXT [options]
   --audio             Add Murf TTS narration MP3
   --voice ko-KR-hwan  Murf voice id (ko-KR-hwan male, ko-KR-gyeong female)
   --dry-run           Use bundled fixtures; no network, no keys
+  --html              Also write a self-contained HTML report (<slug>.html)
   --quiet             Print only the brief path
   --version
 ```
@@ -111,6 +113,14 @@ python3 -m research_brief --topic "한국 AI 음성 시장" --diff out/yesterday
 - A missing or malformed `--diff` file, or a negative `--max-per-domain`, exits 2 before any file
   is written.
 
+## Self-contained HTML report
+
+```bash
+python3 -m research_brief --topic "한국 AI 음성 서비스 시장 동향" --dry-run --html --extract 2 --outdir out --slug market
+```
+
+Open `out/market.html` in a browser to read, print or share the report. The file runs no scripts and makes no external requests when opened. Expand the `<details>` blocks to read excerpts. With `--diff`, the report also shows source changes.
+
 ## How it works
 
 ```
@@ -130,7 +140,7 @@ topic ──▶ You.com Search (count)
         │                  │
         └────────┬─────────┘
                  ▼
-     <slug>.md · <slug>.json · <slug>.mp3
+     <slug>.md · <slug>.html · <slug>.json · <slug>.mp3
 ```
 
 Design rules:
@@ -149,8 +159,9 @@ research_brief/
   cli.py             argument parsing and orchestration
   providers.py       You.com, Nimble, Murf HTTP clients (stdlib urllib)
   brief.py           URL normalization, merge, excerpt cleanup, Markdown renderer
+  html_report.py     Standalone HTML renderer
 fixtures/dry_run/    synthetic API responses for --dry-run and tests
-tests/               38 unit tests (unittest), no network
+tests/               60 unit tests (unittest), no network
 examples/            a real run: brief, manifest and MP3 narration
 .github/workflows/   CI: unit tests on Python 3.11 / 3.12 (contents: read)
 ```

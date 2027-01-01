@@ -30,19 +30,37 @@ python3 -m research_brief --topic "한국 AI 음성 솔루션 시장 동향과 �
   --count 5 --extract 3 --audio --voice ko-KR-hwan --outdir examples --slug 2026-12-29-ai-voice-market-kr
 ```
 
-输出文件：`<slug>.md`（简报）、`<slug>.json`（清单）、`<slug>.mp3`（使用 `--audio` 时）。
+| 文件 | 内容 |
+|---|---|
+| `<slug>.md` | Markdown 简报 |
+| `<slug>.html` | HTML 简报 (`--html`) |
+| `<slug>.json` | 清单 |
+| `<slug>.mp3` | 语音 (`--audio`) |
+| `<slug>.narration.txt` | 旁白脚本 (`--dry-run`) |
 
 ## 主要参数
 
 `--outdir` `--slug` `--provider both|youcom|nimble` `--count` `--limit` `--max-per-domain` `--exclude-domain` `--diff` `--extract` `--country` `--language` `--locale` `--freshness` `--audio` `--voice` `--dry-run` `--quiet`
 
-## 来源筛选与与上次比较
+| 参数 | 内容 |
+|---|---|
+| `--html` | 同时保存单文件 HTML 简报 (`<slug>.html`) |
+
+## 来源筛选及与上次运行的比较
 
 - `--max-per-domain N` — 每个主机最多保留 N 条（去掉 `www.` 后计数，默认 0 表示不限）。
 - `--exclude-domain LIST` — 逗号分隔的排除域名。`example.com` 也会排除 `blog.example.com`，粘贴的 URL 或开头的 `www.` 会被规范化。
 - 筛选在 `--extract` 之前执行，所以 Nimble 只抽取最终保留的页面，保留下来的来源编号从 `[1]` 重新编起。
 - `--diff PREV.json` — 与上一次生成的清单（最大 5 MB）比较，在简报中加入 `## 이전 브리핑 대비 변경` 一节列出新增与消失的来源，并在清单中写入 `diff` 对象。
 - `--diff` 文件缺失、格式错误，或 `--max-per-domain` 为负数时，在写出任何文件之前以代码 2 退出。
+
+## 单文件 HTML 简报
+
+```bash
+python3 -m research_brief --topic "한국 AI 음성 서비스 시장 동향" --dry-run --html --extract 2 --outdir out --slug market
+```
+
+在浏览器中打开 `out/market.html` 即可阅读、打印，也可以直接分享这个文件。打开时不会运行脚本或发起外部请求。展开 `<details>` 可查看原文摘录。配合 `--diff` 使用时，简报还会列出来源变化。
 
 ## 环境变量
 
@@ -53,6 +71,17 @@ python3 -m research_brief --topic "한국 AI 음성 솔루션 시장 동향과 �
 | `MURF_API_KEY` | Murf TTS | `api-key` |
 
 密钥只在调用时从环境变量读取，不会写入文件、日志或错误信息。
+
+## 仓库结构
+
+```
+research_brief/
+  cli.py             CLI
+  providers.py       You.com, Nimble, Murf
+  brief.py           Markdown 简报
+  html_report.py     单文件 HTML 渲染器
+tests/               60 项单元测试 (unittest)
+```
 
 ## 测试
 

@@ -74,6 +74,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--voice", default="ko-KR-hwan", help="Murf voice id (default: ko-KR-hwan).")
     parser.add_argument("--dry-run", action="store_true", help="Use bundled fixtures; no network, no keys.")
     parser.add_argument("--fixtures", default=str(DEFAULT_FIXTURES), help="Fixture directory for --dry-run.")
+    parser.add_argument("--html", action="store_true", help="Also write a self-contained HTML report (<slug>.html).")
     parser.add_argument("--quiet", action="store_true", help="Only print the output paths.")
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     return parser
@@ -138,6 +139,11 @@ def main(argv: list[str] | None = None) -> int:
     when = now_kst()
     slug = args.slug or slug_for(args.topic, when)
     outdir = pathlib.Path(args.outdir)
+    if args.html:
+        html_path = outdir / f"{slug}.html"
+        if html_path.name != f"{slug}.html" or html_path.is_symlink():
+            print("error: --html requires a plain file stem and a non-symlink destination.", file=sys.stderr)
+            return 2
     outdir.mkdir(parents=True, exist_ok=True)
     excluded = _split_domains(args.exclude_domain)
 
@@ -228,6 +234,11 @@ def main(argv: list[str] | None = None) -> int:
     brief = build_brief(args.topic, sources, extracts=extracts, audio=audio, meta=meta, when=when, changes=diff)
     brief_path = outdir / f"{slug}.md"
     brief_path.write_text(brief, encoding="utf-8")
+    if args.html:
+        from .html_report import render_html
+
+        report = render_html(args.topic, sources, extracts=extracts, audio=audio, meta=meta, when=when, changes=diff)
+        html_path.write_text(report, encoding="utf-8")
 
     audio_public = (
         {k: v for k, v in audio.items() if k != "audio_url"} if audio else None
@@ -256,6 +267,8 @@ def main(argv: list[str] | None = None) -> int:
     }
     if diff is not None:
         manifest["diff"] = diff
+    if args.html:
+        manifest["html"] = f"{slug}.html"
     manifest_path = outdir / f"{slug}.json"
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
@@ -266,6 +279,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"audio        : {audio['path'] if audio else '-'}")
         if diff is not None:
             print(f"diff         : +{len(diff['added'])} -{len(diff['removed'])} vs {diff['baseline_file']}")
+        if args.html:
+            print(f"html         : {html_path}")
         print(f"brief        : {brief_path}")
         print(f"manifest     : {manifest_path}")
         for warning in warnings:

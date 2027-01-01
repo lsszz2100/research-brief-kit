@@ -39,6 +39,7 @@ python3 -m research_brief \
 | 파일 | 내용 |
 |---|---|
 | `<slug>.md` | 핵심 요약 → 주요 스니펫 → 원문 발췌 → 출처 목록 → 오디오 정보 → 방법론 |
+| `<slug>.html` | 단일 파일 HTML 브리핑 (`--html`) |
 | `<slug>.json` | 매니페스트: 주제, 출처, 사용 서비스, 발췌 번호, 오디오 정보, 경고 |
 | `<slug>.mp3` | 한국어 내레이션(`--audio` 사용 시) |
 | `<slug>.narration.txt` | `--dry-run`에서 저장되는 내레이션 대본(오디오는 생성하지 않음) |
@@ -65,6 +66,7 @@ python3 -m research_brief --topic TEXT [옵션]
   --audio             Murf TTS 내레이션 MP3 추가
   --voice ko-KR-hwan  Murf 보이스 ID (ko-KR-hwan 남성, ko-KR-gyeong 여성)
   --dry-run           번들 픽스처 사용, 네트워크·키 불필요
+  --html              자체 완결 HTML 브리핑도 저장 (<slug>.html)
   --quiet             브리핑 경로만 출력
   --version
 ```
@@ -102,6 +104,14 @@ python3 -m research_brief --topic "한국 AI 음성 시장" --diff out/yesterday
 - `--diff PREV.json`은 이전 실행이 쓴 매니페스트(최대 5 MB)를 읽습니다. 브리핑에는 새·빠진 출처를 적은 `## 이전 브리핑 대비 변경` 절이 추가되고, 매니페스트에는 `diff` 객체(`baseline_file`, `added`, `removed`, `kept`, `baseline_topic`, `baseline_generated_at`)가 붙습니다.
 - `--diff` 파일이 없거나 형식이 틀렸거나 `--max-per-domain`이 음수이면 파일을 쓰기 전에 종료 코드 2로 끝납니다.
 
+## 단일 파일 HTML 브리핑
+
+```bash
+python3 -m research_brief --topic "한국 AI 음성 서비스 시장 동향" --dry-run --html --extract 2 --outdir out --slug market
+```
+
+브라우저에서 `out/market.html`을 열어 읽거나 인쇄하고 파일 하나로 공유할 수 있습니다. 열 때 스크립트 실행이나 외부 요청이 없습니다. `<details>`를 펼치면 원문 발췌가 보이며, `--diff`를 함께 쓰면 출처 변경 내역도 표시됩니다.
+
 ## 동작 방식
 
 ```
@@ -120,7 +130,7 @@ python3 -m research_brief --topic "한국 AI 음성 시장" --diff out/yesterday
       │                    │
       └─────────┬──────────┘
                 ▼
-   <slug>.md · <slug>.json · <slug>.mp3
+   <slug>.md · <slug>.html · <slug>.json · <slug>.mp3
 ```
 
 설계 원칙:
@@ -139,8 +149,9 @@ research_brief/
   cli.py             인자 파싱·실행 흐름
   providers.py       You.com / Nimble / Murf HTTP 클라이언트 (표준 urllib)
   brief.py           URL 정규화·병합·발췌 정리·Markdown 렌더러
+  html_report.py     단일 파일 HTML 렌더러
 fixtures/dry_run/    --dry-run과 테스트용 합성 응답
-tests/               단위 테스트 38개 (unittest), 네트워크 없음
+tests/               단위 테스트 60개 (unittest), 네트워크 없음
 examples/            실제 실행 결과: 브리핑·매니페스트·MP3
 .github/workflows/   CI: Python 3.11 / 3.12 단위 테스트 (contents: read)
 ```

@@ -30,11 +30,21 @@ python3 -m research_brief --topic "한국 AI 음성 솔루션 시장 동향과 �
   --count 5 --extract 3 --audio --voice ko-KR-hwan --outdir examples --slug 2026-12-29-ai-voice-market-kr
 ```
 
-出力: `<slug>.md`（ブリーフ）、`<slug>.json`（マニフェスト）、`<slug>.mp3`（`--audio`使用時）。
+| ファイル | 内容 |
+|---|---|
+| `<slug>.md` | Markdown ブリーフ |
+| `<slug>.html` | HTML ブリーフ (`--html`) |
+| `<slug>.json` | マニフェスト |
+| `<slug>.mp3` | 音声 (`--audio`) |
+| `<slug>.narration.txt` | 読み上げ原稿 (`--dry-run`) |
 
 ## 主なオプション
 
 `--outdir` `--slug` `--provider both|youcom|nimble` `--count` `--limit` `--max-per-domain` `--exclude-domain` `--diff` `--extract` `--country` `--language` `--locale` `--freshness` `--audio` `--voice` `--dry-run` `--quiet`
+
+| オプション | 内容 |
+|---|---|
+| `--html` | 単一ファイルの HTML レポートも保存 (`<slug>.html`) |
 
 ## 出典のフィルタと前回との比較
 
@@ -43,6 +53,14 @@ python3 -m research_brief --topic "한국 AI 음성 솔루션 시장 동향과 �
 - フィルタは `--extract` より先に動くので、残るページだけを抽出し、出典番号は `[1]` から振り直します。
 - `--diff PREV.json` — 前回のマニフェスト（最大 5 MB）と比べて、新しく増えた出典・消えた出典をブリーフの `## 이전 브리핑 대비 변경` 節とマニフェストの `diff` オブジェクトに記録します。
 - `--diff` ファイルがない・壊れている、または `--max-per-domain` が負のときは、ファイルを書く前に終了コード 2 で終わります。
+
+## 単一ファイルの HTML レポート
+
+```bash
+python3 -m research_brief --topic "한국 AI 음성 서비스 시장 동향" --dry-run --html --extract 2 --outdir out --slug market
+```
+
+ブラウザーで `out/market.html` を開いて閲覧・印刷でき、ファイル単体で共有できます。開く際にスクリプトの実行や外部へのリクエストはありません。`<details>` を展開すると原文の抜粋を読めます。`--diff` を併用すると出典の変更点も表示されます。
 
 ## 環境変数
 
@@ -53,6 +71,17 @@ python3 -m research_brief --topic "한국 AI 음성 솔루션 시장 동향과 �
 | `MURF_API_KEY` | Murf TTS | `api-key` |
 
 キーは呼び出し時に環境変数から読み込み、ファイル・ログ・エラーメッセージには残しません。
+
+## リポジトリ構成
+
+```
+research_brief/
+  cli.py             CLI
+  providers.py       You.com, Nimble, Murf
+  brief.py           Markdown ブリーフ
+  html_report.py     単一ファイルの HTML レンダラー
+tests/               単体テスト 60 件 (unittest)
+```
 
 ## テスト
 
