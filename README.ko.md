@@ -1,5 +1,7 @@
 # research-brief-kit
 
+[![GitHub stars](https://img.shields.io/github/stars/lsszz2100/research-brief-kit?style=social)](https://github.com/lsszz2100/research-brief-kit/stargazers)
+
 **명령어 한 줄로 출처가 추적되는 한국어 시장조사 브리핑(Markdown)과 내레이션(MP3)을 만듭니다.**
 LLM이 문장을 지어내지 않는 **추출형(extractive)** 브리핑이라, 모든 문장에 원문 출처 번호가 붙습니다.
 
@@ -180,6 +182,8 @@ URL 정규화, 중복 제거, 리다이렉트 필터, 발췌 정리, Markdown �
 - API 키를 커밋하지 마세요. 저장소에는 `--dry-run`용 픽스처만 들어 있습니다.
 - AI 합성 음성은 필요한 곳에 AI 생성임을 표시하고, 목소리 사용 권한을 따라야 합니다.
 - 브리핑의 면책 문구대로 수치·주장의 정확성과 최신성은 원문 발행처에 따르므로, 투자·계약 판단 전 원문을 직접 확인하세요.
+
+⭐ 근거 없는 주장을 줄이는 데 도움이 되었다면 저장소에 [Star](https://github.com/lsszz2100/research-brief-kit/stargazers)를 눌러 주세요. 이슈와 아이디어는 언제나 환영합니다.
 
 ## 라이선스
 

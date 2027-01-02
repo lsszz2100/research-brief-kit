@@ -1,5 +1,7 @@
 # research-brief-kit
 
+[![GitHub stars](https://img.shields.io/github/stars/lsszz2100/research-brief-kit?style=social)](https://github.com/lsszz2100/research-brief-kit/stargazers)
+
 **一条命令生成有出处的韩语市场调研简报（Markdown，可选 MP3 语音播报）。**
 简报为**抽取式（extractive）**：每句话都来自搜索结果或页面摘录，并标注来源编号，不经过大模型改写。
 
@@ -88,6 +90,8 @@ tests/               60 项单元测试 (unittest)
 ```bash
 python3 -m unittest discover -s tests -v
 ```
+
+⭐ 如果它帮你减少了没有出处的说法，欢迎给仓库点个 [Star](https://github.com/lsszz2100/research-brief-kit/stargazers)，也欢迎 Issue 和建议。
 
 ## 许可
 

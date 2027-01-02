@@ -1,5 +1,7 @@
 # research-brief-kit
 
+[![GitHub stars](https://img.shields.io/github/stars/lsszz2100/research-brief-kit?style=social)](https://github.com/lsszz2100/research-brief-kit/stargazers)
+
 **One command → a sourced Korean market-research brief (Markdown + optional MP3 narration).**
 Built for small teams, instructors and solo operators who need a citable brief in minutes without an LLM inventing facts.
 
@@ -190,6 +192,8 @@ Planned adapters (interfaces reserved, not bundled):
 - Never commit API keys; the repo ships with `--dry-run` fixtures only.
 - AI narration must be disclosed as AI-generated speech where required (e.g. platform labels or spoken intro), and voice usage must follow the rights holder's licence.
 - The brief's 면책 section states that accuracy and freshness belong to the original publishers; verify sources before financial or contractual decisions.
+
+⭐ If research-brief-kit saves you from uncited claims, [star the repository](https://github.com/lsszz2100/research-brief-kit/stargazers) — issues and ideas are welcome.
 
 ## License
 

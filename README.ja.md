@@ -1,5 +1,7 @@
 # research-brief-kit
 
+[![GitHub stars](https://img.shields.io/github/stars/lsszz2100/research-brief-kit?style=social)](https://github.com/lsszz2100/research-brief-kit/stargazers)
+
 **コマンド1行で、出典を追跡できる韓国語の市場調査ブリーフ（Markdown＋任意でMP3ナレーション）を作成します。**
 LLMが文章を作り直さない**抽出型（extractive）**のブリーフなので、すべての記述に出典番号が付きます。
 
@@ -88,6 +90,8 @@ tests/               単体テスト 60 件 (unittest)
 ```bash
 python3 -m unittest discover -s tests -v
 ```
+
+⭐ 出典のない主張を減らす助けになったら、リポジトリに [Star](https://github.com/lsszz2100/research-brief-kit/stargazers) をお願いします。Issue やアイデアも歓迎です。
 
 ## ライセンス
 
